@@ -1,0 +1,5 @@
+variable
+bucle for
+función
+clase
+diccionario

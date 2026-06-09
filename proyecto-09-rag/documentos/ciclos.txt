@@ -1,0 +1,7 @@
+El ciclo de Desarrollo de Aplicaciones Web (DAW) forma a profesionales capaces de desarrollar, implantar y mantener aplicaciones web. Incluye módulos de Programación, Bases de Datos, Lenguajes de Marcas, Entornos de Desarrollo, Desarrollo Web en Entorno Cliente, Desarrollo Web en Entorno Servidor y Despliegue de Aplicaciones Web.
+
+El ciclo de Desarrollo de Aplicaciones Multiplataforma (DAM) se centra en aplicaciones de escritorio y móviles. Comparte los primeros módulos con DAW (Programación, Bases de Datos, Lenguajes de Marcas, Entornos de Desarrollo) y añade Acceso a Datos, Desarrollo de Interfaces, Programación Multimedia y Dispositivos Móviles, y Programación de Servicios y Procesos.
+
+El ciclo de Administración de Sistemas Informáticos en Red (ASIR) forma a administradores de sistemas y redes. Incluye módulos de Implantación de Sistemas Operativos, Planificación y Administración de Redes, Gestión de Bases de Datos, Servicios de Red e Internet, y Seguridad y Alta Disponibilidad.
+
+El ciclo de Sistemas Microinformáticos y Redes (SMR) es de grado medio y forma a técnicos en montaje y mantenimiento de equipos, instalación de sistemas operativos y redes locales. Es la base para acceder posteriormente a los ciclos superiores DAW, DAM o ASIR.

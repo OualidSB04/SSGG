@@ -1,0 +1,478 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Proyecto 01 — Gestión de Clientes (CRUD en JavaScript)</title>
+  <style>
+    /* ===== Design tokens ===== */
+    :root{
+      --bg: hsl(220 15% 10%);
+      --panel: hsl(220 20% 14%);
+      --panel-2: hsl(220 18% 16%);
+      --text: hsl(210 20% 98%);
+      --muted: hsl(220 10% 70%);
+      --accent: hsl(199 90% 56%);
+      --accent-2: hsl(213 90% 62%);
+      --success: hsl(142 60% 45%);
+      --danger: hsl(2 85% 62%);
+      --warning: hsl(38 92% 58%);
+      --ring: hsla(199, 90%, 56%, .35);
+      --radius: 14px;
+      --shadow: 0 10px 30px rgba(0,0,0,.35);
+      --shadow-sm: 0 4px 16px rgba(0,0,0,.25);
+      --border: 1px solid hsl(220 18% 22%);
+      --font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+              "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+    }
+    @media (prefers-color-scheme: light){
+      :root{
+        --bg: hsl(210 20% 98%);
+        --panel: hsl(0 0% 100%);
+        --panel-2: hsl(210 20% 97%);
+        --text: hsl(222 18% 16%);
+        --muted: hsl(222 10% 40%);
+        --accent: hsl(210 100% 52%);
+        --accent-2: hsl(221 89% 63%);
+        --ring: hsla(210, 100%, 52%, .32);
+        --border: 1px solid hsl(220 15% 88%);
+        --shadow: 0 10px 30px rgba(2,12,27,.08);
+        --shadow-sm: 0 4px 16px rgba(2,12,27,.06);
+      }
+    }
+
+    *,*::before,*::after{ box-sizing: border-box; }
+    html,body{ height:100%; }
+    body{
+      margin:0;
+      font-family:var(--font);
+      color:var(--text);
+      background:
+        radial-gradient(1200px 600px at 10% -10%, rgba(255,255,255,.06), transparent 50%),
+        radial-gradient(1200px 600px at 110% 10%, rgba(255,255,255,.05), transparent 50%),
+        var(--bg);
+      display:grid;
+      align-content:start;
+      gap:24px;
+      padding:40px 20px 80px;
+    }
+
+    header{ width:min(980px,100%); margin-inline:auto; }
+    header h1{ margin:0 0 4px; font-size:1.6rem; letter-spacing:.2px; }
+    header p{ margin:0; color:var(--muted); font-size:.95rem; }
+
+    #formulario, .barra, table, .vacio{
+      width:min(980px,100%);
+      margin-inline:auto;
+    }
+
+    /* ===== Formulario ===== */
+    #formulario{
+      background:var(--panel);
+      border:var(--border);
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+      padding:20px;
+      display:grid;
+      grid-template-columns:1fr 1fr 1fr auto;
+      gap:14px;
+      align-items:end;
+    }
+    #formulario .campo{ display:grid; gap:6px; }
+    #formulario label{ font-size:.8rem; color:var(--muted); font-weight:600; }
+    #formulario input{
+      appearance:none; width:100%; padding:12px 14px; border-radius:10px;
+      border:var(--border); background:var(--panel-2); color:var(--text);
+      outline:none; transition:border-color .2s ease, box-shadow .2s ease;
+    }
+    #formulario input::placeholder{ color:var(--muted); }
+    #formulario input:focus{
+      border-color:var(--accent);
+      box-shadow:0 0 0 6px var(--ring);
+    }
+    #formulario button{
+      padding:12px 18px; border:0; border-radius:12px; font-weight:700;
+      color:white; cursor:pointer;
+      background:linear-gradient(135deg, var(--accent), var(--accent-2));
+      box-shadow:var(--shadow-sm);
+      transition:transform .06s ease, filter .2s ease;
+      white-space:nowrap;
+    }
+    #formulario button:hover{ filter:brightness(1.06); }
+    #formulario button:active{ transform:translateY(1px) scale(.995); }
+
+    /* Estado de edición */
+    #formulario.editando{ outline:2px solid var(--warning); outline-offset:2px; }
+
+    /* ===== Barra (buscador + contador + acciones) ===== */
+    .barra{
+      display:flex; gap:12px; align-items:center; flex-wrap:wrap;
+    }
+    .barra input[type="search"]{
+      flex:1; min-width:200px; padding:11px 14px; border-radius:10px;
+      border:var(--border); background:var(--panel-2); color:var(--text); outline:none;
+    }
+    .barra input[type="search"]:focus{ border-color:var(--accent); box-shadow:0 0 0 6px var(--ring); }
+    .contador{ color:var(--muted); font-size:.9rem; }
+    .btn-sec{
+      padding:11px 14px; border:var(--border); border-radius:10px;
+      background:var(--panel); color:var(--text); cursor:pointer; font-weight:600;
+    }
+    .btn-sec:hover{ border-color:var(--accent); }
+
+    /* ===== Tabla ===== */
+    table{
+      border-collapse:separate; border-spacing:0;
+      background:var(--panel); border:var(--border);
+      border-radius:var(--radius); overflow:hidden; box-shadow:var(--shadow);
+    }
+    thead th{
+      text-align:left; font-weight:800; letter-spacing:.3px;
+      background:var(--panel-2); padding:14px 16px;
+    }
+    tbody td{ padding:14px 16px; border-bottom:1px solid color-mix(in oklab, currentColor 12%, transparent); }
+    tbody tr:last-child td{ border-bottom:none; }
+    tbody tr:nth-child(odd){ background:color-mix(in oklab, var(--panel) 92%, black 8%); }
+    tbody tr:hover td{ background:color-mix(in oklab, var(--panel) 85%, var(--accent) 5%); }
+    .acciones{ display:flex; gap:8px; }
+    .acciones button{
+      border:0; border-radius:8px; padding:7px 12px; font-weight:700;
+      cursor:pointer; color:white;
+    }
+    .editar{ background:var(--warning); color:hsl(38 90% 12%); }
+    .borrar{ background:var(--danger); }
+    .acciones button:active{ transform:translateY(1px); }
+
+    @keyframes rowIn{ from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:translateY(0);} }
+    tbody tr{ animation:rowIn .25s ease both; }
+
+    .vacio{
+      text-align:center; color:var(--muted); padding:40px;
+      background:var(--panel); border:var(--border); border-radius:var(--radius);
+    }
+
+    @media (max-width:760px){
+      #formulario{ grid-template-columns:1fr; }
+      #formulario button{ width:100%; }
+    }
+    :focus-visible{ outline:0; box-shadow:0 0 0 6px var(--ring) !important; border-radius:10px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Gestión de Clientes</h1>
+    <p>CRUD completo en JavaScript: clases (POO), manipulación del DOM, arrays y persistencia en el navegador.</p>
+  </header>
+
+  <!-- Formulario de alta / edición -->
+  <div id="formulario">
+    <div class="campo">
+      <label for="nombre">Nombre</label>
+      <input type="text" id="nombre" placeholder="Introduce el nombre">
+    </div>
+    <div class="campo">
+      <label for="email">Email</label>
+      <input type="text" id="email" placeholder="Introduce el email">
+    </div>
+    <div class="campo">
+      <label for="telefono">Teléfono</label>
+      <input type="text" id="telefono" placeholder="Introduce el teléfono">
+    </div>
+    <button id="guardar">Añadir</button>
+  </div>
+
+  <!-- Buscador + contador + acciones -->
+  <div class="barra">
+    <input type="search" id="buscador" placeholder="Buscar por nombre o email...">
+    <span class="contador" id="contador">0 clientes</span>
+    <button class="btn-sec" id="exportar">Exportar JSON</button>
+    <button class="btn-sec" id="importar">Importar JSON</button>
+    <input type="file" id="ficheroImport" accept="application/json" style="display:none">
+    <button class="btn-sec" id="vaciar">Vaciar todo</button>
+  </div>
+
+  <!-- Tabla de clientes -->
+  <table id="tabla">
+    <thead>
+      <tr><th>#</th><th>Nombre</th><th>Email</th><th>Teléfono</th><th>Acciones</th></tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+
+  <script>
+    "use strict";
+
+    /* =========================================================
+       MODELO — Programación Orientada a Objetos
+       Cada cliente es un objeto con su propio id, encapsulando
+       sus datos. La clase Cliente representa una entidad.
+    ========================================================= */
+    class Cliente {
+      constructor(nombre, email, telefono, id = null){
+        // Si no recibe id, genera uno único basado en la hora actual
+        this.id = id ?? Date.now() + Math.floor(Math.random() * 1000);
+        this.nombre = nombre;
+        this.email = email;
+        this.telefono = telefono;
+      }
+    }
+
+    /* =========================================================
+       REPOSITORIO — encapsula el array y toda la lógica CRUD.
+       La interfaz (DOM) nunca toca el array directamente:
+       siempre pasa por estos métodos. Esto es encapsulación.
+    ========================================================= */
+    class RepositorioClientes {
+      constructor(){
+        this.clientes = [];            // estructura de datos: array de objetos (en memoria)
+      }
+
+      // CREATE
+      crear(nombre, email, telefono){
+        const cliente = new Cliente(nombre, email, telefono);
+        this.clientes.push(cliente);
+        return cliente;
+      }
+
+      // READ (todos, con filtro opcional de búsqueda)
+      listar(filtro = ""){
+        const f = filtro.trim().toLowerCase();
+        if(f === "") return this.clientes;
+        return this.clientes.filter(function(c){
+          return c.nombre.toLowerCase().includes(f) ||
+                 c.email.toLowerCase().includes(f);
+        });
+      }
+
+      // READ (uno por id)
+      buscarPorId(id){
+        return this.clientes.find(function(c){ return c.id === id; });
+      }
+
+      // UPDATE
+      actualizar(id, nombre, email, telefono){
+        const cliente = this.buscarPorId(id);
+        if(!cliente) return false;
+        cliente.nombre = nombre;
+        cliente.email = email;
+        cliente.telefono = telefono;
+        return true;
+      }
+
+      // DELETE
+      eliminar(id){
+        this.clientes = this.clientes.filter(function(c){ return c.id !== id; });
+      }
+
+      // DELETE (todos)
+      vaciar(){
+        this.clientes = [];
+      }
+
+      // Persistencia — exportar el array a un fichero JSON
+      exportarJSON(){
+        return JSON.stringify(this.clientes, null, 2);
+      }
+
+      // Persistencia — importar un array desde JSON (sustituye el contenido)
+      importarJSON(texto){
+        const datos = JSON.parse(texto);
+        if(!Array.isArray(datos)) throw new Error("El JSON no es una lista de clientes.");
+        this.clientes = datos.map(function(c){
+          return new Cliente(c.nombre, c.email, c.telefono, c.id);
+        });
+      }
+    }
+
+    /* =========================================================
+       CONTROLADOR / VISTA — conecta el DOM con el repositorio.
+       Selecciona elementos, escucha eventos y re-renderiza.
+    ========================================================= */
+    const repo = new RepositorioClientes();
+
+    // Selección de elementos del DOM
+    const inputNombre   = document.querySelector("#nombre");
+    const inputEmail    = document.querySelector("#email");
+    const inputTelefono = document.querySelector("#telefono");
+    const botonGuardar  = document.querySelector("#guardar");
+    const formulario    = document.querySelector("#formulario");
+    const buscador      = document.querySelector("#buscador");
+    const contador      = document.querySelector("#contador");
+    const cuerpoTabla   = document.querySelector("#tabla tbody");
+    const tabla         = document.querySelector("#tabla");
+
+    // Guarda el id que se está editando (null = modo alta)
+    let idEnEdicion = null;
+
+    // Pequeña función para escapar texto y evitar inyección de HTML
+    function escapar(texto){
+      return String(texto)
+        .replaceAll("&","&amp;").replaceAll("<","&lt;")
+        .replaceAll(">","&gt;").replaceAll('"',"&quot;");
+    }
+
+    // READ — pinta la tabla a partir del array (re-render completo)
+    function pueblaTabla(){
+      const filtro = buscador.value;
+      const lista = repo.listar(filtro);
+
+      // Contador
+      const total = repo.clientes.length;
+      contador.textContent = total + (total === 1 ? " cliente" : " clientes");
+
+      // Tabla vacía
+      if(lista.length === 0){
+        cuerpoTabla.innerHTML =
+          '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:30px">' +
+          (total === 0 ? "Aún no hay clientes. Añade el primero arriba."
+                       : "Ningún cliente coincide con la búsqueda.") +
+          "</td></tr>";
+        return;
+      }
+
+      // Construyo las filas recorriendo el array
+      let cadena = "";
+      lista.forEach(function(cliente, indice){
+        cadena +=
+          "<tr>" +
+            "<td>" + (indice + 1) + "</td>" +
+            "<td>" + escapar(cliente.nombre) + "</td>" +
+            "<td>" + escapar(cliente.email) + "</td>" +
+            "<td>" + escapar(cliente.telefono) + "</td>" +
+            '<td class="acciones">' +
+              '<button class="editar" data-id="' + cliente.id + '">Editar</button>' +
+              '<button class="borrar" data-id="' + cliente.id + '">Borrar</button>' +
+            "</td>" +
+          "</tr>";
+      });
+      cuerpoTabla.innerHTML = cadena;
+    }
+
+    // CREATE / UPDATE — según el modo
+    function guardarRegistro(){
+      const nombre   = inputNombre.value.trim();
+      const email    = inputEmail.value.trim();
+      const telefono = inputTelefono.value.trim();
+
+      // Validación mínima
+      if(nombre === "" || email === ""){
+        alert("El nombre y el email son obligatorios.");
+        return;
+      }
+
+      if(idEnEdicion === null){
+        repo.crear(nombre, email, telefono);          // alta
+      } else {
+        repo.actualizar(idEnEdicion, nombre, email, telefono); // edición
+        salirDeEdicion();
+      }
+
+      limpiarFormulario();
+      pueblaTabla();
+      inputNombre.focus();
+    }
+
+    // Prepara el formulario para editar un cliente existente
+    function entrarEnEdicion(id){
+      const cliente = repo.buscarPorId(id);
+      if(!cliente) return;
+      idEnEdicion = id;
+      inputNombre.value   = cliente.nombre;
+      inputEmail.value    = cliente.email;
+      inputTelefono.value = cliente.telefono;
+      botonGuardar.textContent = "Guardar cambios";
+      formulario.classList.add("editando");
+      inputNombre.focus();
+    }
+
+    function salirDeEdicion(){
+      idEnEdicion = null;
+      botonGuardar.textContent = "Añadir";
+      formulario.classList.remove("editando");
+    }
+
+    function limpiarFormulario(){
+      inputNombre.value = "";
+      inputEmail.value = "";
+      inputTelefono.value = "";
+    }
+
+    /* ===== Eventos ===== */
+
+    // Click en "Añadir / Guardar"
+    botonGuardar.onclick = function(){ guardarRegistro(); };
+
+    // Enter en cualquier campo del formulario
+    formulario.onkeypress = function(event){
+      if(event.key === "Enter"){ guardarRegistro(); }
+    };
+
+    // Buscador en tiempo real
+    buscador.oninput = function(){ pueblaTabla(); };
+
+    // Delegación de eventos: un único listener para toda la tabla
+    cuerpoTabla.onclick = function(event){
+      const boton = event.target;
+      const id = Number(boton.dataset.id);
+      if(boton.classList.contains("borrar")){
+        if(confirm("¿Eliminar este cliente?")){
+          repo.eliminar(id);
+          if(idEnEdicion === id) salirDeEdicion();
+          pueblaTabla();
+        }
+      } else if(boton.classList.contains("editar")){
+        entrarEnEdicion(id);
+      }
+    };
+
+    // Exportar a JSON (descarga un fichero)
+    document.querySelector("#exportar").onclick = function(){
+      const blob = new Blob([repo.exportarJSON()], {type:"application/json"});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "clientes.json";
+      a.click();
+      URL.revokeObjectURL(url);
+    };
+
+    // Importar desde un fichero JSON
+    const ficheroImport = document.querySelector("#ficheroImport");
+    document.querySelector("#importar").onclick = function(){ ficheroImport.click(); };
+    ficheroImport.onchange = function(){
+      const fichero = ficheroImport.files[0];
+      if(!fichero) return;
+      const lector = new FileReader();
+      lector.onload = function(){
+        try{
+          repo.importarJSON(lector.result);
+          salirDeEdicion();
+          pueblaTabla();
+        }catch(e){
+          alert("No se pudo importar: " + e.message);
+        }
+      };
+      lector.readAsText(fichero);
+      ficheroImport.value = "";   // permite reimportar el mismo fichero
+    };
+
+    // Vaciar todo
+    document.querySelector("#vaciar").onclick = function(){
+      if(repo.clientes.length === 0) return;
+      if(confirm("Esto borrará TODOS los clientes. ¿Continuar?")){
+        repo.vaciar();
+        salirDeEdicion();
+        limpiarFormulario();
+        pueblaTabla();
+      }
+    };
+
+    // Datos de ejemplo para no arrancar vacío (puedes vaciarlos con el botón)
+    repo.crear("Ada Lovelace", "ada@calc.io", "600 111 222");
+    repo.crear("Alan Turing", "alan@enigma.uk", "600 333 444");
+
+    // Render inicial
+    pueblaTabla();
+  </script>
+</body>
+</html>
